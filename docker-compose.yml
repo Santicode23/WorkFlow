@@ -1,0 +1,15 @@
+# Base de datos local para desarrollo (producción usa Supabase)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: taskmaster-db
+    environment:
+      POSTGRES_USER: taskmaster
+      POSTGRES_PASSWORD: taskmaster
+      POSTGRES_DB: taskmaster
+    ports:
+      - "5433:5432"
+    volumes:
+      - taskmaster-db:/var/lib/postgresql/data
+volumes:
+  taskmaster-db:

@@ -1,0 +1,15 @@
+# Secretos
+.env
+.env.*
+!.env.example
+**/google-services.json
+mobile/env.json
+*.jks
+*.keystore
+key.properties
+.claude
+# Dependencias / builds
+node_modules/
+dist/
+.next/
+release/*.apk
