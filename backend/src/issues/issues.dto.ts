@@ -8,6 +8,7 @@ import {
   IsEnum,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -15,6 +16,7 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 export class CreateIssueDto {
@@ -56,7 +58,8 @@ export class RankDto {
 
 export class BulkDto {
   @ApiProperty({ type: [String] }) @IsArray() @IsString({ each: true }) ids!: string[];
-  @ApiProperty({ type: UpdateIssueDto }) @Type(() => UpdateIssueDto) patch!: UpdateIssueDto;
+  // Sin validadores, el ValidationPipe (whitelist) descarta la propiedad y llega undefined al servicio
+  @ApiProperty({ type: UpdateIssueDto }) @IsObject() @ValidateNested() @Type(() => UpdateIssueDto) patch!: UpdateIssueDto;
 }
 
 export class LinkDto {
