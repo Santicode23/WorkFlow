@@ -7,6 +7,7 @@ import { Copy, Mail, RotateCw, Trash2, UserPlus, X } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { Avatar, Button, Field, Input, Select, SectionHeading, Skeleton, Tag, Textarea } from '@/components/ui';
 import { del, errorMessage, get, patch, post } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -53,6 +54,7 @@ function Members({ projectId, isAdmin, canManage }: { projectId: string; isAdmin
   const { user } = useAuth();
   const qc = useQueryClient();
   const router = useRouter();
+  const confirm = useConfirm();
   const refresh = () => qc.invalidateQueries({ queryKey: ['project', projectId] });
   const changeRole = async (userId: string, role: Role) => {
     try {
@@ -65,7 +67,12 @@ function Members({ projectId, isAdmin, canManage }: { projectId: string; isAdmin
   };
   const remove = async (userId: string, name: string) => {
     const self = userId === user?.id;
-    if (!confirm(self ? '¿Salir del proyecto?' : `¿Quitar a ${name} del proyecto? Sus incidencias abiertas quedarán sin asignar.`)) return;
+    const ok = await confirm({
+      title: self ? '¿Salir del proyecto?' : `¿Quitar a ${name} del proyecto?`,
+      description: self ? 'Dejarás de verlo y tus incidencias abiertas quedarán sin asignar.' : 'Sus incidencias abiertas quedarán sin asignar.',
+      confirmLabel: self ? 'Salir' : 'Quitar',
+    });
+    if (!ok) return;
     try {
       await del(`/projects/${projectId}/members/${userId}`);
       if (self) router.replace('/projects');
@@ -333,6 +340,17 @@ function Wip({ projectId }: { projectId: string }) {
 function Danger({ projectId, name }: { projectId: string; name: string }) {
   const router = useRouter();
   const qc = useQueryClient();
+  const confirm = useConfirm();
+  const leave = async (action: () => Promise<unknown>, done: string) => {
+    try {
+      await action();
+      toast.success(done);
+      qc.invalidateQueries({ queryKey: ['projects'] });
+      router.replace('/projects');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
   return (
     <section className="rounded-card border-2 border-ink p-6">
       <h2 className="text-subheading font-bold">Zona de peligro</h2>
@@ -341,10 +359,8 @@ function Danger({ projectId, name }: { projectId: string; name: string }) {
         <Button
           variant="outline"
           onClick={async () => {
-            if (!confirm(`¿Archivar ${name}?`)) return;
-            await post(`/projects/${projectId}/archive`);
-            qc.invalidateQueries({ queryKey: ['projects'] });
-            router.replace('/projects');
+            const ok = await confirm({ title: `¿Archivar ${name}?`, description: 'Dejará de aparecer en la lista de proyectos de todo el equipo.', confirmLabel: 'Archivar' });
+            if (ok) await leave(() => post(`/projects/${projectId}/archive`), 'Proyecto archivado');
           }}
         >
           Archivar proyecto
@@ -352,11 +368,13 @@ function Danger({ projectId, name }: { projectId: string; name: string }) {
         <Button
           variant="danger"
           onClick={async () => {
-            const typed = prompt(`Esta acción no se puede deshacer. Escribe el nombre del proyecto (“${name}”) para confirmar:`);
-            if (typed !== name) return;
-            await del(`/projects/${projectId}`);
-            qc.invalidateQueries({ queryKey: ['projects'] });
-            router.replace('/projects');
+            const ok = await confirm({
+              title: `¿Eliminar ${name}?`,
+              description: 'Se borrará todo su contenido de forma permanente. Esta acción no se puede deshacer.',
+              confirmLabel: 'Eliminar proyecto',
+              requireText: name,
+            });
+            if (ok) await leave(() => del(`/projects/${projectId}`), 'Proyecto eliminado');
           }}
         >
           <Trash2 className="h-4 w-4" /> Eliminar proyecto

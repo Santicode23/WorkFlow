@@ -3,6 +3,7 @@
 import {
   BarChart3,
   CalendarDays,
+  FolderKanban,
   GanttChart,
   LayoutDashboard,
   ListChecks,
@@ -77,8 +78,8 @@ export default function ProjectLayout({ children }: { children: React.ReactNode 
             ))}
           </ul>
         </nav>
-        <Link href="/projects" className="border-t border-charcoal px-5 py-4 text-caption text-stone hover:text-paper">
-          ← Todos los proyectos
+        <Link href="/projects" className="flex items-center gap-2 border-t border-charcoal px-5 py-4 text-caption text-stone hover:text-paper">
+          <FolderKanban className="h-4 w-4 shrink-0" aria-hidden /> Todos los proyectos
         </Link>
       </aside>
 

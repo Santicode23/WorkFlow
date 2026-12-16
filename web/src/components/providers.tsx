@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/lib/auth';
 import { SocketProvider } from '@/lib/socket';
+import { ConfirmProvider } from './confirm';
 import * as Tooltip from '@radix-ui/react-tooltip';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={qc}>
       <AuthProvider>
         <SocketProvider>
-          <Tooltip.Provider delayDuration={300}>{children}</Tooltip.Provider>
+          <Tooltip.Provider delayDuration={300}>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </Tooltip.Provider>
           <Toaster
             position="bottom-right"
             toastOptions={{

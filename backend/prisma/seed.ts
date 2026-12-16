@@ -4,7 +4,7 @@
  * gráficas de velocidad/burndown tengan historia), un sprint activo, backlog,
  * horas registradas, comentarios y reglas de automatización activas.
  *
- * Ejecutar: npm run db:seed   (BORRA los datos existentes)
+ * Ejecutar: npm run db:seed   (renueva solo los datos de demostración, con fechas de hoy)
  */
 import { IssueStatus, IssueType, Prisma, PrismaClient, Priority } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -14,6 +14,8 @@ const prisma = new PrismaClient();
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const PASSWORD = 'Demo1234!';
+const DEMO_DOMAIN = '@taskmaster.dev';
+const DEMO_PROJECTS = ['TM', 'SOP'];
 
 // PRNG determinista para que el seed siempre genere lo mismo
 let seed = 42;
@@ -30,35 +32,30 @@ function startOfDay(d: Date) {
 }
 
 async function main() {
-  console.log('Limpiando base de datos…');
-  await prisma.$transaction([
-    prisma.automationLog.deleteMany(),
-    prisma.automationRule.deleteMany(),
-    prisma.notification.deleteMany(),
-    prisma.deviceToken.deleteMany(),
-    prisma.activeTimer.deleteMany(),
-    prisma.workLog.deleteMany(),
-    prisma.mention.deleteMany(),
-    prisma.comment.deleteMany(),
-    prisma.attachment.deleteMany(),
-    prisma.issueLink.deleteMany(),
-    prisma.activityLog.deleteMany(),
-    prisma.issue.deleteMany(),
-    prisma.sprint.deleteMany(),
-    prisma.invitation.deleteMany(),
-    prisma.label.deleteMany(),
-    prisma.projectMember.deleteMany(),
-    prisma.project.deleteMany(),
-    prisma.refreshToken.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
+  // Solo se renuevan los proyectos de demostración. Las cuentas y proyectos
+  // reales del equipo no se tocan, así que es seguro ejecutarlo en producción.
+  const previous = await prisma.project.findMany({ where: { key: { in: DEMO_PROJECTS } }, include: { lead: { select: { email: true } } } });
+  const foreign = previous.filter((p) => !p.lead.email.endsWith(DEMO_DOMAIN));
+  if (foreign.length) {
+    throw new Error(`La clave ${foreign.map((p) => p.key).join(', ')} pertenece a un proyecto real; no se modificó nada.`);
+  }
+  console.log('Renovando datos de demostración…');
+  // El borrado en cascada incluye sprints, incidencias, horas, reglas e historial
+  await prisma.project.deleteMany({ where: { id: { in: previous.map((p) => p.id) } } });
+  await prisma.notification.deleteMany({ where: { user: { email: { endsWith: DEMO_DOMAIN } } } });
 
   const hash = await bcrypt.hash(PASSWORD, 10);
-  const mk = (name: string, email: string) => prisma.user.create({ data: { name, email, passwordHash: hash } });
-  const ana = await mk('Ana Ramírez', 'ana@taskmaster.dev'); // Scrum Master / Admin
-  const luis = await mk('Luis Herrera', 'luis@taskmaster.dev');
-  const sofia = await mk('Sofía Castro', 'sofia@taskmaster.dev');
-  const diego = await mk('Diego Morales', 'diego@taskmaster.dev');
+  // Se conserva el id de cada usuario: sus sesiones y teléfonos registrados siguen funcionando
+  const mk = (name: string, alias: string) =>
+    prisma.user.upsert({
+      where: { email: alias + DEMO_DOMAIN },
+      create: { name, email: alias + DEMO_DOMAIN, passwordHash: hash },
+      update: { name, passwordHash: hash },
+    });
+  const ana = await mk('Ana Ramírez', 'ana'); // Scrum Master / Admin
+  const luis = await mk('Luis Herrera', 'luis');
+  const sofia = await mk('Sofía Castro', 'sofia');
+  const diego = await mk('Diego Morales', 'diego');
   const devs = [luis, sofia, diego];
 
   const now = new Date();

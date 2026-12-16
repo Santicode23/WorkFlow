@@ -22,6 +22,7 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { FilterBar, useFilteredIssues, useFilters } from '@/components/issue-filters';
 import { Points, PriorityIcon, StatusPill, TypeIcon } from '@/components/issue-bits';
 import { Avatar, Button, Dialog, ErrorState, Field, Input, Select, SectionHeading, Skeleton, Tag, Textarea, cn } from '@/components/ui';
@@ -35,6 +36,7 @@ const BACKLOG = 'backlog';
 export default function BacklogPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { data: project } = useProject(projectId);
   const sprintsQ = useSprints(projectId);
   const issuesQ = useIssues(projectId);
@@ -191,7 +193,7 @@ export default function BacklogPage() {
                 onComplete={() => setCompleteSprint(s)}
                 onEdit={() => setEditSprint(s)}
                 onDelete={async () => {
-                  if (!confirm(`¿Eliminar ${s.name}? Sus incidencias regresan al backlog.`)) return;
+                  if (!(await confirm({ title: `¿Eliminar ${s.name}?`, description: 'Sus incidencias regresan al backlog.', confirmLabel: 'Eliminar sprint' }))) return;
                   try {
                     await del(`/sprints/${s.id}`);
                     qc.invalidateQueries({ queryKey: ['sprints', projectId] });
@@ -439,7 +441,7 @@ function Row({
       {onToggle && <input type="checkbox" checked={!!selected} onChange={onToggle} aria-label={`Seleccionar ${issue.key}`} className="h-4 w-4 cursor-pointer accent-black" />}
       <TypeIcon type={issue.type} />
       <button onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-        <span className="w-14 shrink-0 text-caption font-bold">{issue.key}</span>
+        <span className="min-w-14 shrink-0 whitespace-nowrap text-caption font-bold">{issue.key}</span>
         <span className="truncate text-body-sm">{issue.title}</span>
       </button>
       {issue.parent && <Tag className="hidden h-5 max-w-40 truncate md:inline-flex">{issue.parent.title}</Tag>}

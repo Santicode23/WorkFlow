@@ -77,7 +77,7 @@ Contraseña de todos: `Demo1234!`
 | Sofía Castro | sofia@taskmaster.dev | Desarrollador |
 | Diego Morales | diego@taskmaster.dev | Desarrollador |
 
-> `npm run db:seed` **borra** los datos existentes. Úsalo solo en desarrollo o antes de la demo.
+> `npm run db:seed` renueva los proyectos de demostración (`TM` y `SOP`) con fechas de hoy. Descarta lo que se haya cambiado en ellos, pero no toca otras cuentas ni proyectos.
 
 ## Variables de entorno
 

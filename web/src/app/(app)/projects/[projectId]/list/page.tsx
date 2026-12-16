@@ -124,7 +124,7 @@ export default function ListPage() {
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-2">
                       <TypeIcon type={i.type} />
-                      <span className="text-caption font-bold">{i.key}</span>
+                      <span className="whitespace-nowrap text-caption font-bold">{i.key}</span>
                     </span>
                   </td>
                   <td className="px-3 py-2">

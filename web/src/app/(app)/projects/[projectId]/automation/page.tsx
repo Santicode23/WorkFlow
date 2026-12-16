@@ -7,6 +7,7 @@ import { Clock, Pencil, Play, Plus, Trash2, Workflow, Zap } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useConfirm } from '@/components/confirm';
 import { RuleBuilder } from '@/components/rule-builder';
 import { Button, EmptyState, ErrorState, SectionHeading, Skeleton, Switch, Tag, cn } from '@/components/ui';
 import { del, errorMessage, get, patch, post } from '@/lib/api';
@@ -24,6 +25,7 @@ interface Template {
 export default function AutomationPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { data: project } = useProject(projectId);
   const { open } = useIssuePanel();
   const canManage = atLeast(project?.myRole, 'SCRUM_MASTER');
@@ -65,7 +67,7 @@ export default function AutomationPage() {
   };
 
   const remove = async (r: AutomationRule) => {
-    if (!confirm(`¿Eliminar la regla “${r.name}”?`)) return;
+    if (!(await confirm({ title: '¿Eliminar esta regla?', description: `“${r.name}” dejará de ejecutarse y se borrará su registro de auditoría.`, confirmLabel: 'Eliminar regla' }))) return;
     try {
       await del(`/automation-rules/${r.id}`);
       refresh();

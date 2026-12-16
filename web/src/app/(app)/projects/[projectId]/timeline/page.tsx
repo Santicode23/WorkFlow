@@ -91,7 +91,7 @@ export default function TimelinePage() {
                     g.items.map(({ issue }) => (
                       <button key={issue.id} onClick={() => open(issue.id)} className="flex h-9 w-full cursor-pointer items-center gap-2 border-b border-ash px-3 pl-9 text-left hover:bg-ash">
                         <StatusDot status={issue.status} />
-                        <span className="text-caption font-bold">{issue.key}</span>
+                        <span className="shrink-0 whitespace-nowrap text-caption font-bold">{issue.key}</span>
                         <span className="truncate text-caption">{issue.title}</span>
                       </button>
                     ))}

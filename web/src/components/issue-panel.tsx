@@ -19,6 +19,7 @@ import {
   fmtMinutes,
 } from '@/lib/labels';
 import type { Activity, Attachment, Comment, IssueDetail, IssueType, LinkType, Priority, WorkLog } from '@/lib/types';
+import { useConfirm } from './confirm';
 import { MentionTextarea, renderMentions } from './mentions';
 import { PriorityIcon, StatusDot, StatusPill, TypeIcon } from './issue-bits';
 import { Avatar, Button, Input, Select, Skeleton, Tag, Textarea, cn } from './ui';
@@ -49,6 +50,7 @@ export function IssuePanel({ projectId }: { projectId: string }) {
 
 function IssueDetailView({ issueId, projectId, onClose }: { issueId: string; projectId: string; onClose: () => void }) {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const { data: project } = useProject(projectId);
   const { data: sprints } = useSprints(projectId);
   const { data: epics } = useIssues(projectId, { type: 'EPIC' });
@@ -96,7 +98,7 @@ function IssueDetailView({ issueId, projectId, onClose }: { issueId: string; pro
   }
 
   const removeIssue = async () => {
-    if (!confirm(`¿Eliminar ${issue.key}? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirm({ title: `¿Eliminar ${issue.key}?`, description: 'Esta acción no se puede deshacer.', confirmLabel: 'Eliminar' }))) return;
     try {
       await del(`/issues/${issue.id}`);
       toast.success(`${issue.key} eliminada`);
@@ -462,7 +464,7 @@ function Subtasks({
             )}
             <button onClick={() => onOpen(c.id)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
               <TypeIcon type={c.type} />
-              <span className="text-caption font-bold">{c.key}</span>
+              <span className="shrink-0 whitespace-nowrap text-caption font-bold">{c.key}</span>
               <span className={cn('truncate text-body-sm', c.status === 'DONE' && 'text-stone line-through')}>{c.title}</span>
             </button>
             <Avatar user={c.assignee} size={22} />
@@ -538,7 +540,7 @@ function Links({
             <li key={r.id} className="flex items-center gap-2 text-body-sm">
               <span className="w-36 shrink-0 text-caption text-slate">{r.label}</span>
               <button onClick={() => onOpen(r.other.id)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left hover:underline">
-                <TypeIcon type={r.other.type} /> <strong className="text-caption">{r.other.key}</strong>
+                <TypeIcon type={r.other.type} /> <strong className="shrink-0 whitespace-nowrap text-caption">{r.other.key}</strong>
                 <span className="truncate">{r.other.title}</span>
               </button>
               {r.other.status && <StatusDot status={r.other.status} />}
@@ -790,6 +792,7 @@ export function LiveTimer({ since }: { since: string }) {
 
 function Attachments({ issueId, canEdit, onChange }: { issueId: string; canEdit: boolean; onChange: () => void }) {
   const qc = useQueryClient();
+  const confirm = useConfirm();
   const q = useQuery({ queryKey: ['attachments', issueId], queryFn: () => get<Attachment[]>(`/issues/${issueId}/attachments`) });
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -866,7 +869,7 @@ function Attachments({ issueId, canEdit, onChange }: { issueId: string; canEdit:
                 aria-label={`Eliminar ${a.fileName}`}
                 className="cursor-pointer p-1 text-stone hover:text-ink"
                 onClick={async () => {
-                  if (!confirm('¿Eliminar este adjunto?')) return;
+                  if (!(await confirm({ title: '¿Eliminar este adjunto?', description: a.fileName, confirmLabel: 'Eliminar' }))) return;
                   try {
                     await del(`/attachments/${a.id}`);
                     qc.invalidateQueries({ queryKey: ['attachments', issueId] });

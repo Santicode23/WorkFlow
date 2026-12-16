@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, FolderKanban, Plus, Users } from 'lucide-react';
+import { FolderKanban, Plus, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -75,14 +75,12 @@ export default function ProjectsPage() {
             <li key={p.id}>
               <Link
                 href={`/projects/${p.id}`}
-                className="group flex h-full flex-col rounded-card border border-concrete p-5 transition-colors duration-150 hover:border-ink"
+                className="flex h-full flex-col rounded-card border border-concrete p-5 transition-colors duration-150 hover:border-ink"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-card bg-ink text-body font-bold text-paper" style={{ letterSpacing: 0 }}>
-                    {p.key}
-                  </span>
-                  <ArrowUpRight className="h-5 w-5 text-stone transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
-                </div>
+                {/* El recuadro crece con la clave (2 a 10 caracteres) para que nunca se desborde */}
+                <span className="flex h-12 w-fit min-w-12 max-w-full items-center justify-center rounded-card bg-ink px-3 text-body font-bold text-paper" style={{ letterSpacing: 0 }} title={p.key}>
+                  <span className="truncate">{p.key}</span>
+                </span>
                 <p className="mt-4 text-subheading font-bold">{p.name}</p>
                 <p className="mt-1 line-clamp-2 text-body-sm text-slate">{p.description || 'Sin descripción'}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
